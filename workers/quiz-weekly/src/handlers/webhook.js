@@ -92,7 +92,7 @@ async function handleMessage(env, message, authorizedChatId) {
   try {
     await sendMessage(env, chatId, '🔄 Regenerando el quiz con tu comentario...');
 
-    const generated = await generateWithRetry(env, { changeComment: text });
+    const generated = await generateWithRetry(env, { weekStart: draft.week_start, changeComment: text });
     const updated = {
       ...draft,
       subtitle: generated.subtitle,
