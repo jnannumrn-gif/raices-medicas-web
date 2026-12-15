@@ -1,6 +1,6 @@
 import { currentSlot, nextMondayUtcDateFromFriday, hasReachedTargetPublishTime, targetSundayFromWeekStart, isMondayDateKey } from '../scheduler.js';
 import { getDraft, setDraft, getAuthorizedChatId, isPaused, isDryRun, hasRun, markRun } from '../kv.js';
-import { generateQuiz } from '../anthropic.js';
+import { generateQuiz, MissingToolUseError } from '../anthropic.js';
 import { validateGeneratedQuiz, toPublishPayload } from '../validate.js';
 import { recentTopics, publishQuiz } from '../quizApi.js';
 import { sendMessage, formatDraftMessage, draftKeyboard } from '../telegram.js';
@@ -164,10 +164,27 @@ async function runPublish(env) {
   }
 }
 
-/** Generates once, validates, and retries generation exactly once more on failure. */
+/**
+ * Generates once, validates, and retries generation exactly once more on
+ * failure — including when the model didn't call submit_quiz at all
+ * (MissingToolUseError), which can happen with tool_choice "auto" since the
+ * model is nominally free to reply with plain text instead.
+ */
 export async function generateWithRetry(env, { avoidTopics = [], changeComment = null } = {}) {
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const generated = await generateQuiz(env, { avoidTopics, changeComment });
+    let generated;
+    try {
+      generated = await generateQuiz(env, { avoidTopics, changeComment });
+    } catch (err) {
+      if (!(err instanceof MissingToolUseError)) throw err;
+      console.warn(`[quiz-weekly] model did not call submit_quiz (attempt ${attempt}): ${err.message}`);
+      if (attempt === 2) {
+        await notifyError(env, 'generate', new Error('El modelo no llamó a submit_quiz tras 2 intentos'));
+        throw err;
+      }
+      continue;
+    }
+
     const check = validateGeneratedQuiz(generated);
     if (check.ok) return generated;
 
