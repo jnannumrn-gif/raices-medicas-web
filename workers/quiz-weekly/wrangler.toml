@@ -19,5 +19,5 @@ id = "8aab28f45f5b4bb6937c24d3d5e7181b"
 # uploaded separately with `wrangler secret put` — see README.md.
 QUIZ_SITE_BASE_URL = "https://raices-medicas-web.pages.dev"
 ANTHROPIC_PROVIDER = "anthropic"
-ANTHROPIC_MODEL = "claude-sonnet-4-5-20250929"
+ANTHROPIC_MODEL = "claude-sonnet-5-5"
 ANTHROPIC_API_BASE = "https://api.anthropic.com"
