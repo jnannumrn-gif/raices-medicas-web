@@ -64,7 +64,7 @@ async function runGenerate(env) {
   }
   const avoidTopics = await recentTopics(env).catch(() => []);
 
-  const draft = await generateWithRetry(env, { avoidTopics });
+  const draft = await generateWithRetry(env, { weekStart, avoidTopics });
   draft.week_start = weekStart;
   draft.status = 'pending';
   draft.awaiting_comment = false;
@@ -165,10 +165,10 @@ async function runPublish(env) {
 }
 
 /** Generates once, validates, and retries generation exactly once more on failure. */
-export async function generateWithRetry(env, { avoidTopics = [], changeComment = null } = {}) {
+export async function generateWithRetry(env, { weekStart, avoidTopics = [], changeComment = null }) {
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const generated = await generateQuiz(env, { avoidTopics, changeComment });
-    const check = validateGeneratedQuiz(generated);
+    const generated = await generateQuiz(env, { weekStart, avoidTopics, changeComment });
+    const check = validateGeneratedQuiz(generated, weekStart);
     if (check.ok) return generated;
 
     console.warn(`[quiz-weekly] generated quiz failed validation (attempt ${attempt}): ${check.error}`);

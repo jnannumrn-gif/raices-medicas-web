@@ -1,14 +1,32 @@
+import { weekStartDateLabel } from './scheduler.js';
+
 /**
  * Validates the shape the model produced against exactly what
  * POST /api/quiz/admin requires. Returns { ok: true } or { ok: false, error }.
+ *
+ * weekStart is required so the subtitle's date half can be checked against
+ * it directly — this is a belt-and-suspenders safety net: anthropic.js
+ * already builds the date from week_start itself (the model only supplies
+ * the topic), so this should never actually fail, but it guarantees that a
+ * wrong or hand-typed date in the subtitle (e.g. the "5 de mayo" bug) can
+ * never reach Telegram for approval.
  */
-export function validateGeneratedQuiz(generated) {
+export function validateGeneratedQuiz(generated, weekStart) {
   if (!generated || typeof generated !== 'object') {
     return { ok: false, error: 'La respuesta del modelo no es un objeto' };
   }
   if (!generated.subtitle || typeof generated.subtitle !== 'string') {
     return { ok: false, error: 'Falta subtitle o no es texto' };
   }
+
+  const expectedDatePrefix = `Semana del ${weekStartDateLabel(weekStart)} · `;
+  if (!generated.subtitle.startsWith(expectedDatePrefix)) {
+    return {
+      ok: false,
+      error: `El subtítulo "${generated.subtitle}" no coincide con la fecha de week_start (${weekStart}); se esperaba que empezara con "${expectedDatePrefix}"`,
+    };
+  }
+
   if (!Array.isArray(generated.questions) || generated.questions.length !== 3) {
     return { ok: false, error: 'Se requieren exactamente 3 preguntas' };
   }

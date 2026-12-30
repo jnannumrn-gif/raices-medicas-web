@@ -116,3 +116,20 @@ export function hasReachedTargetPublishTime(weekStart, date = new Date()) {
   if (ny.dateKey < targetSunday) return false;
   return ny.hour >= 22;
 }
+
+const SPANISH_MONTHS = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+
+/**
+ * "21 de diciembre" from a "YYYY-MM-DD" week_start. Parses the string
+ * directly (no Date object involved) since this is a plain calendar-date
+ * label, not a timezone-sensitive instant.
+ */
+export function weekStartDateLabel(weekStart) {
+  const [, monthStr, dayStr] = weekStart.split('-');
+  const day = parseInt(dayStr, 10);
+  const month = SPANISH_MONTHS[parseInt(monthStr, 10) - 1];
+  return `${day} de ${month}`;
+}
